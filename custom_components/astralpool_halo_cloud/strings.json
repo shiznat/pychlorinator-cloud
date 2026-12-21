@@ -2,15 +2,12 @@
   "config": {
     "step": {
       "user": {
-        "title": "Set up AstralPool Halo Cloud",
-        "description": "Choose how to set up the integration. BLE pairing is the normal flow. Manual entry is for advanced users who already have cloud credentials, for example when newer firmware blocks third-party BLE pairing.",
-        "data": {
-          "setup_method": "Setup method"
-        }
+        "title": "BLE Pairing / Discovery",
+        "description": "Home Assistant will guide you through Bluetooth pairing to retrieve the cloud credentials needed for normal operation."
       },
       "ble_discovery": {
         "title": "BLE Pairing / Discovery",
-        "description": "Make sure your chlorinator is powered on and nearby. Home Assistant will look for it over Bluetooth. Once it is found, press Submit in Home Assistant first, then enable Pair Mode on the chlorinator panel when prompted."
+        "description": "Make sure your chlorinator is powered on and nearby. Home Assistant will keep watching over Bluetooth. When Halo appears, enable Pair Mode on the chlorinator panel; Home Assistant will continue automatically when the ready advertisement appears."
       },
       "ble_discovery_timeout": {
         "title": "No Chlorinator Found",
@@ -27,7 +24,7 @@
       },
       "device_details": {
         "title": "Device Details",
-        "description": "Choose how Halo {serial_number} should appear in Home Assistant.",
+        "description": "Choose how Halo {serial_number} should appear in Home Assistant. After setup, Home Assistant waits about one minute before the first cloud connection so the controller can finish releasing its pairing session.",
         "data": {
           "device_name": "Device Name",
           "area_id": "Area"
@@ -35,19 +32,19 @@
       },
       "ble_confirm": {
         "title": "Chlorinator Found",
-        "description": "Found {name}. Press Submit here first. As soon as Home Assistant moves to the next step, go to the chlorinator panel and enable Pair Mode. After pairing, you can choose the Home Assistant device name and optional area."
+        "description": "Found {name}. Enable Pair Mode on the chlorinator panel and Home Assistant will continue automatically when Halo is ready."
       },
       "wait_for_pairing": {
         "title": "Waiting for Pairing Mode",
-        "description": "Now go to the chlorinator panel and enable Pair Mode. Home Assistant is actively waiting for the pairing advertisement."
+        "description": "Enable Pair Mode on the chlorinator panel. Home Assistant is actively watching for the ready pairing advertisement."
       },
       "pairing_timeout": {
         "title": "Pairing Timeout",
-        "description": "The chlorinator did not enter pairing mode in time. Please try again in this order: press Submit in Home Assistant, then immediately enable Pair Mode on the chlorinator panel."
+        "description": "Home Assistant did not see a ready pairing advertisement in time. Check power, range, and Pair Mode on the chlorinator panel, then try again."
       },
       "ble_username": {
-        "title": "Choose Username",
-        "description": "Enter a username to register on the chlorinator. This will be used for cloud access. Max 14 characters.",
+        "title": "Pair Mode Detected",
+        "description": "Halo is ready to pair. Enter the username to register on the chlorinator. This will be used for cloud access. Max 14 characters.",
         "data": {
           "username": "Username"
         }
@@ -58,8 +55,11 @@
       }
     },
     "progress": {
-      "ble_discovery": "Looking for your chlorinator over Bluetooth...",
-      "wait_for_pairing": "Waiting for chlorinator to enter pairing mode..."
+      "ble_discovery": "Looking for Halo over Bluetooth...",
+      "ble_discovery_looking": "Looking for Halo over Bluetooth...",
+      "ble_discovery_found_waiting": "Found Halo. Waiting for Pair Mode...",
+      "ble_discovery_ready": "Pair Mode detected. Ready to pair...",
+      "wait_for_pairing": "Found Halo. Waiting for Pair Mode..."
     },
     "error": {
       "cannot_connect": "Could not connect to the chlorinator. Check credentials and ensure the chlorinator is online.",
@@ -74,14 +74,6 @@
     "abort": {
       "already_configured": "This chlorinator is already configured.",
       "not_supported": "This device is not supported."
-    }
-  },
-  "selector": {
-    "setup_method": {
-      "options": {
-        "ble": "BLE pairing (recommended)",
-        "manual": "Manual credential entry (advanced)"
-      }
     }
   }
 }

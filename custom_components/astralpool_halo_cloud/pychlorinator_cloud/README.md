@@ -81,7 +81,8 @@ That means the existing BLE parsers and decompiled struct definitions are the be
 Examples:
 
 - `0x0068` is the main live state packet
-- `0x0259` carries precise measurement data such as water temperature and cell current
+- `0x0009` carries temperature data, including water temperature
+- `0x0259` / `0x025a` carry statistics counters such as operating days and cell runtime
 - `0x0324` carries configuration/setup-style data, including pump speed in one sub-command
 - `0x0066` carries statistics/runtime counters
 - `0x0009` carries info/error-related state
@@ -189,8 +190,9 @@ The following command mappings are the most important currently understood ones.
 | Command | Purpose | Notes |
 |---|---|---|
 | `0x0068` | Main live state | pH, ORP, flags, cell level, cell current, info/error-related state |
-| `0x0259` | Extended measurements | precise water temperature, cell current |
-| `0x0009` | Info/error state | info/error-related message bytes |
+| `0x0259` | Statistics A | operating days, reversal count, daily cell runtime |
+| `0x025a` | Statistics B | lifetime cell runtime, low-salt cell runtime |
+| `0x0009` | Temperature | board/water temperature |
 | `0x0324` | Config/setup subcommands | includes pump speed in sub-command `0x03` |
 | `0x0066` | Statistics/runtime | cell usage/runtime-style counters |
 | `0x0064` / `0x0065` | Capabilities/config | still partially mapped |

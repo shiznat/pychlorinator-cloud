@@ -1,2 +1,37 @@
-*.pyc
+# Python
 __pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+venv/
+.venv/
+
+# Coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Local captures and logs (can be large and may contain sensitive data)
+*.flow
+captures/
+
+# Reverse-engineering artifacts stay local only
+apk/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+
+# Local development secrets (never tracked)
+custom_components/astralpool_halo_cloud/pychlorinator_cloud/_local_secrets.py

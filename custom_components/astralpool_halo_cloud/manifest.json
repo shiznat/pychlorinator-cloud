@@ -1,13 +1,10 @@
 {
   "domain": "astralpool_halo_cloud",
   "name": "AstralPool Halo Cloud",
-  "codeowners": ["@robmarkoski"],
-  "config_flow": true,
-  "after_dependencies": ["bluetooth_adapters"],
-  "documentation": "https://github.com/robmarkoski/pychlorinator-cloud",
-  "issue_tracker": "https://github.com/robmarkoski/pychlorinator-cloud/issues",
-  "integration_type": "hub",
-  "iot_class": "cloud_push",
+  "after_dependencies": [
+    "bluetooth_adapters",
+    "http"
+  ],
   "bluetooth": [
     {
       "local_name": "HCHLOR",
@@ -15,8 +12,16 @@
       "connectable": true
     }
   ],
-  "requirements": [
-    "pychlorinator_cloud @ git+https://github.com/shiznat/pychlorinator-cloud.git@f50a432f8fefab5a6453b3ce33b876b5f80d0692"
+  "codeowners": [
+    "@robmarkoski"
   ],
-  "version": "0.2.4"
+  "config_flow": true,
+  "documentation": "https://github.com/robmarkoski/pychlorinator-cloud",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/robmarkoski/pychlorinator-cloud/issues",
+  "requirements": [
+    "websockets>=12.0"
+  ],
+  "version": "0.3.0-beta.3"
 }

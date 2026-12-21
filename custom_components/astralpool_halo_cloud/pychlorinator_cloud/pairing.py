@@ -63,6 +63,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import struct
+import time
 from typing import Any, Optional
 
 LOGGER = logging.getLogger(__name__)
@@ -131,8 +132,10 @@ def decrypt_characteristic(data: bytes, session_key: bytes) -> bytes:
     except ImportError:
         from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
         cipher = Cipher(algorithms.AES(SECRET_KEY), modes.ECB())
-        dec = cipher.decryptor()
-        decrypt = lambda d: dec.update(d) + dec.finalize()
+
+        def decrypt(d: bytes) -> bytes:
+            dec = cipher.decryptor()
+            return dec.update(d) + dec.finalize()
 
     array = data[:4] + decrypt(data[4:])
     array = decrypt(array[:16]) + array[16:]
@@ -254,22 +257,37 @@ async def pair_via_ble(
         password_complete = asyncio.Event()
         pairing_error: Optional[str] = None
         client = None
+        # Per-step timing (monotonic seconds from attempt start). The
+        # controller runs its own pairing-mode countdown that starts when the
+        # access code is shown; if our connect+handshake overruns it the
+        # controller displays "timed out" even though the GATT exchange may
+        # still complete. These marks make the budget measurable so we can see
+        # exactly where the time goes during a re-pair.
+        timings: dict[str, float] = {}
+        t0 = time.monotonic()
+
+        def _mark(step: str) -> None:
+            timings.setdefault(step, time.monotonic() - t0)
 
         try:
             client = await _connect_client(ble_address)
+            _mark("connect")
             LOGGER.debug(
-                "Connected to %s (attempt %d/3)",
+                "Connected to %s in %.2fs (attempt %d/3)",
                 getattr(client, "address", ble_address),
+                timings["connect"],
                 attempt,
             )
 
             # Step 1: Read session key
             session_key = await client.read_gatt_char(UUID_SESSION_KEY)
+            _mark("session_key")
             LOGGER.debug("Session key read ok (%d bytes)", len(session_key))
 
             # Step 2: Authenticate with MAC key
             mac = encrypt_mac_key(session_key, access_code.encode("utf-8"))
             await client.write_gatt_char(UUID_AUTH, mac)
+            _mark("mac_auth")
             LOGGER.debug("Authentication write ok")
 
             # Step 3: Set up notification handler for password fragments
@@ -304,6 +322,7 @@ async def pair_via_ble(
                         password_complete.set()
 
                 elif cmd_id == CMD_PASSWORD_FRAGMENT:
+                    _mark("first_fragment")
                     is_last, frag_idx, total_len, fragment = parse_password_fragment(body)
                     LOGGER.debug(
                         "Password fragment %d received (last=%s, total=%d)",
@@ -315,6 +334,7 @@ async def pair_via_ble(
                         password_complete.set()
 
             await client.start_notify(UUID_TX, notification_handler)
+            _mark("notify")
             LOGGER.debug("Notifications enabled")
 
             # Step 4: Send username registration command
@@ -326,7 +346,12 @@ async def pair_via_ble(
 
             encrypted = encrypt_characteristic(write_data, session_key)
             await client.write_gatt_char(UUID_RX, encrypted)
-            LOGGER.debug("Sent username registration")
+            _mark("send_719")
+            LOGGER.debug(
+                "Sent username registration at +%.2fs (controller countdown is "
+                "running from when its access code appeared)",
+                timings["send_719"],
+            )
 
             # Step 5: Wait for password fragments
             try:
@@ -341,11 +366,30 @@ async def pair_via_ble(
                     "Is the chlorinator in pairing mode?"
                 )
 
+            _mark("complete")
+
             if pairing_error:
                 raise RuntimeError(f"Pairing failed: {pairing_error}")
 
             password = "".join(password_fragments)
-            LOGGER.info("Pairing complete, password length: %d chars", len(password))
+
+            def _dur(a: str, b: str) -> float:
+                return timings.get(b, 0.0) - timings.get(a, 0.0)
+
+            LOGGER.info(
+                "Pairing complete (%d chars) in %.2fs. Breakdown: connect=%.2fs "
+                "session_key=%.2fs mac=%.2fs notify=%.2fs send719@+%.2fs "
+                "first_fragment@+%.2fs. (Controller pairing countdown is the "
+                "constraint — send719 should land well before it expires.)",
+                len(password),
+                timings.get("complete", 0.0),
+                timings.get("connect", 0.0),
+                _dur("connect", "session_key"),
+                _dur("session_key", "mac_auth"),
+                _dur("mac_auth", "notify"),
+                timings.get("send_719", 0.0),
+                timings.get("first_fragment", 0.0),
+            )
             return password
         except (RuntimeError, asyncio.TimeoutError):
             raise
@@ -353,12 +397,17 @@ async def pair_via_ble(
             last_error = err
             if attempt >= 3:
                 raise
+            # Fast retry: the controller's pairing window is ticking, so do NOT
+            # back off for seconds (the previous `sleep(attempt)` burned 1-2s of
+            # that window per retry). Reconnect immediately after a short settle.
             LOGGER.warning(
-                "BLE pairing transport attempt %d/3 failed, retrying: %s",
+                "BLE pairing transport attempt %d/3 failed after %.2fs, retrying "
+                "fast: %s",
                 attempt,
+                time.monotonic() - t0,
                 err,
             )
-            await asyncio.sleep(attempt)
+            await asyncio.sleep(0.5)
         finally:
             if client is not None and getattr(client, "is_connected", False):
                 await client.disconnect()

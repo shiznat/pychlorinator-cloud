@@ -103,4 +103,4 @@ def build_setpoint_payload(
 
 def build_setpoint_command(**kwargs: int | float) -> bytes:
     payload = build_setpoint_payload(**kwargs)
-    return bytes([0x03]) + struct.pack("<H", SETPOINT_CMD_ID) + payload
+    return bytes([0x03]) + struct.pack("<H", SETPOINT_CMD_ID) + payload.ljust(17, b"\x00")
