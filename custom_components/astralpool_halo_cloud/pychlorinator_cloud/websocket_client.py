@@ -259,6 +259,9 @@ class ChlorinatorLiveData:
     solar_message: Optional[str] = None
     solar_pump_on: Optional[bool] = None
     solar_flush_active: Optional[bool] = None
+    # shiznat additions (solar-heating accessory control)
+    solar_setpoint_c: Optional[int] = None  # raw bytes [4:6] of 0x04B2
+    solar_season: Optional[str] = None  # Winter / Summer (byte [6] of 0x04B2)
     acid_dosing_state: Optional[str] = None  # ResumeNow, OffIndefinitely, OffForPeriod
     acid_dosing_hold_minutes: Optional[int] = None
     # Acid dosing hold countdown (from 0x006a readback)
@@ -350,6 +353,7 @@ HEAT_DEMAND_READBACK_PROCESS_SECONDS = 0.5
 HEAT_DEMAND_RECONFIRM_DELAY_SECONDS = 2.0
 EQUIPMENT_MODE_CMD_ID = 0x00C9  # live GPO/Blade/Jets/valve/relay Off/Auto/On
 SOLAR_STATE_CMD_ID = 0x04B2  # live solar roof/water/solar temps, pump, mode
+SOLAR_CMD_ID = 0x01F7  # shiznat: solar control writes (mode/season/setpoint actions)
 EQUIPMENT_PARAMETER_CMD_ID = 0x00CA
 TIMER_CAPABILITIES_CMD_ID = 0x0190
 TIMER_SETUP_CMD_ID = 0x0191
@@ -1579,6 +1583,52 @@ class HaloWebSocketClient:
         )
         if self.data.heater_setpoint_c is not None:
             self.data.heater_setpoint_c = max(self.data.heater_setpoint_c - 1, 10)
+
+    # --- Solar control (shiznat additions; cmd 0x01F7 actions, state via 0x04B2) ---
+
+    async def set_solar_off(self) -> None:
+        await self._send_padded_write(
+            SOLAR_CMD_ID, b"\x01", refresh_cmd_ids=(SOLAR_STATE_CMD_ID,)
+        )
+        self.data.solar_mode = "Off"
+
+    async def set_solar_auto(self) -> None:
+        await self._send_padded_write(
+            SOLAR_CMD_ID, b"\x02", refresh_cmd_ids=(SOLAR_STATE_CMD_ID,)
+        )
+        self.data.solar_mode = "Auto"
+
+    async def set_solar_on(self) -> None:
+        await self._send_padded_write(
+            SOLAR_CMD_ID, b"\x03", refresh_cmd_ids=(SOLAR_STATE_CMD_ID,)
+        )
+        self.data.solar_mode = "On"
+
+    async def set_solar_summer(self) -> None:
+        await self._send_padded_write(
+            SOLAR_CMD_ID, b"\x04", refresh_cmd_ids=(SOLAR_STATE_CMD_ID,)
+        )
+        self.data.solar_season = "Summer"
+
+    async def set_solar_winter(self) -> None:
+        await self._send_padded_write(
+            SOLAR_CMD_ID, b"\x05", refresh_cmd_ids=(SOLAR_STATE_CMD_ID,)
+        )
+        self.data.solar_season = "Winter"
+
+    async def increase_solar_setpoint(self) -> None:
+        await self._send_padded_write(
+            SOLAR_CMD_ID, b"\x06", refresh_cmd_ids=(SOLAR_STATE_CMD_ID,)
+        )
+        if self.data.solar_setpoint_c is not None:
+            self.data.solar_setpoint_c = self.data.solar_setpoint_c + 1
+
+    async def decrease_solar_setpoint(self) -> None:
+        await self._send_padded_write(
+            SOLAR_CMD_ID, b"\x07", refresh_cmd_ids=(SOLAR_STATE_CMD_ID,)
+        )
+        if self.data.solar_setpoint_c is not None:
+            self.data.solar_setpoint_c = max(self.data.solar_setpoint_c - 1, 0)
 
     async def set_heater_setpoint(self, target_c: int) -> None:
         """Set the heater setpoint by stepping to the requested temperature."""
@@ -2853,6 +2903,12 @@ class HaloWebSocketClient:
             self.data.solar_message = parsed.get("solar_message")
             self.data.solar_pump_on = parsed.get("solar_pump_on")
             self.data.solar_flush_active = parsed.get("solar_flush_active")
+            # shiznat: setpoint + season (parser yields season as bool)
+            self.data.solar_setpoint_c = parsed.get("solar_setpoint_c")
+            _season = parsed.get("solar_season")
+            self.data.solar_season = (
+                ("Summer" if _season else "Winter") if _season is not None else None
+            )
         elif parsed.get("type") == "heater_state":
             self.data.heater_mode = parsed.get("heater_mode")
             self.data.heater_pump_mode = parsed.get("heater_pump_mode")

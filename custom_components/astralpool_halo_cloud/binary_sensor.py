@@ -271,11 +271,14 @@ BINARY_SENSOR_DESCRIPTIONS: tuple[HaloBinarySensorEntityDescription, ...] = (
         value_fn=lambda data: data.heater_service_required,
     ),
     HaloBinarySensorEntityDescription(
-        key="solar_pump",
-        name="Solar Pump",
+        # shiznat: key renamed solar_pump -> solar_pump_running so the existing
+        # entity-registry row (binary_sensor.outside_halo_cloud_solar_pump_running)
+        # is reclaimed after the 0.3.0 merge; no longer diagnostic (matches the
+        # original non-diagnostic entity).
+        key="solar_pump_running",
+        name="Solar Pump Running",
         icon="mdi:solar-power",
         device_class=BinarySensorDeviceClass.RUNNING,
-        entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda data: data.solar_pump_on,
     ),
     HaloBinarySensorEntityDescription(

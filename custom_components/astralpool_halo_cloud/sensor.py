@@ -607,7 +607,8 @@ SENSOR_DESCRIPTIONS: tuple[HaloSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.ENUM,
         options=["Low", "Medium", "High"],
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda data: data.pump_speed,
+        # shiznat: guard against transient/unknown values reaching the ENUM
+        value_fn=lambda data: data.pump_speed if data.pump_speed in {"Low", "Medium", "High"} else None,
     ),
     HaloSensorEntityDescription(
         key="timer_pump_speed",
@@ -1101,6 +1102,16 @@ SENSOR_DESCRIPTIONS: tuple[HaloSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda data: data.solar_water_temp_c,
+    ),
+    # shiznat: solar-heating setpoint (raw bytes [4:6] of 0x04B2)
+    HaloSensorEntityDescription(
+        key="solar_setpoint",
+        name="Solar Setpoint",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:solar-power",
+        value_fn=lambda data: data.solar_setpoint_c,
     ),
     HaloSensorEntityDescription(
         key="solar_mode",

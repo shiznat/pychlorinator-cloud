@@ -139,6 +139,31 @@ BUTTON_DESCRIPTIONS: tuple[HaloButtonEntityDescription, ...] = (
         press_fn=lambda coordinator: coordinator.client.dismiss_info_message(),
         requires_connection=True,
     ),
+    # --- shiznat additions: setpoint buttons (replace the number-box UX) ---
+    HaloButtonEntityDescription(
+        key="heater_setpoint_up",
+        name="Heater Setpoint Up",
+        icon="mdi:thermometer-plus",
+        press_fn=lambda coordinator: coordinator.client.increase_heater_setpoint(),
+    ),
+    HaloButtonEntityDescription(
+        key="heater_setpoint_down",
+        name="Heater Setpoint Down",
+        icon="mdi:thermometer-minus",
+        press_fn=lambda coordinator: coordinator.client.decrease_heater_setpoint(),
+    ),
+    HaloButtonEntityDescription(
+        key="solar_setpoint_up",
+        name="Solar Setpoint Up",
+        icon="mdi:thermometer-plus",
+        press_fn=lambda coordinator: coordinator.client.increase_solar_setpoint(),
+    ),
+    HaloButtonEntityDescription(
+        key="solar_setpoint_down",
+        name="Solar Setpoint Down",
+        icon="mdi:thermometer-minus",
+        press_fn=lambda coordinator: coordinator.client.decrease_solar_setpoint(),
+    ),
 )
 
 
@@ -196,4 +221,25 @@ class HaloCloudButton(HaloCloudEntity, ButtonEntity):
         """Handle the button press."""
         if self.entity_description.requires_connection and not self.coordinator.client.data.connected:
             raise HomeAssistantError("Chlorinator cloud is not connected")
+
+        # shiznat: step correction — the controller can report a 2-degree jump
+        # for a 1-degree button press; correct the cached value back to +/-1.
+        client = self.coordinator.client
+        prev_heater = client.data.heater_setpoint_c
+        prev_solar = getattr(client.data, "solar_setpoint_c", None)
+
         await self.entity_description.press_fn(self.coordinator)
+
+        key = self.entity_description.key
+        if key == "heater_setpoint_up" and prev_heater is not None:
+            if client.data.heater_setpoint_c == prev_heater + 2:
+                client.data.heater_setpoint_c = prev_heater + 1
+        elif key == "heater_setpoint_down" and prev_heater is not None:
+            if client.data.heater_setpoint_c == prev_heater - 2:
+                client.data.heater_setpoint_c = prev_heater - 1
+        elif key == "solar_setpoint_up" and prev_solar is not None:
+            if client.data.solar_setpoint_c == prev_solar + 2:
+                client.data.solar_setpoint_c = prev_solar + 1
+        elif key == "solar_setpoint_down" and prev_solar is not None:
+            if client.data.solar_setpoint_c == prev_solar - 2:
+                client.data.solar_setpoint_c = prev_solar - 1

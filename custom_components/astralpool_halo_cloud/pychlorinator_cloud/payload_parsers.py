@@ -777,6 +777,8 @@ def _parse_solar_state(data: bytes) -> dict[str, Any]:
         "solar_roof_temp_c": round(roof / 10.0, 1) if roof_valid else None,
         "solar_water_temp_c": round(water / 10.0, 1) if water_valid else None,
         "solar_temp_c": round(solar / 10.0, 1),
+        # shiznat: bytes [4:6] raw = solar-heating setpoint (deg C int)
+        "solar_setpoint_c": solar,
         "solar_season": bool(data[6]),
         "solar_mode": SOLAR_MODE_LABELS.get(data[7]),
         "solar_pump_on": bool(flag & 0x01),
