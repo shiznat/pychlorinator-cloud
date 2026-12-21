@@ -14,7 +14,11 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from pychlorinator_cloud.timers import TIMER_SPEED_LEVELS
 
-from .const import DOMAIN
+from .const import (
+    DOMAIN,
+    POOL_CHLORINE_SETPOINT_MAX,
+    POOL_CHLORINE_SETPOINT_MIN,
+)
 from .coordinator import HaloCloudCoordinator
 from .entity import HaloCloudEntity
 
@@ -91,6 +95,24 @@ JETS_SELECT_DESCRIPTION = HaloSelectEntityDescription(
     command_fn=lambda client, option: client.set_jets_mode(option),
 )
 
+POOL_CHLORINE_SETPOINT_SELECT_DESCRIPTION = HaloSelectEntityDescription(
+    key="pool_chlorine_setpoint_select",
+    name="Pool Chlorine Setpoint",
+    icon="mdi:beaker-plus-outline",
+    options=[
+        str(value)
+        for value in range(POOL_CHLORINE_SETPOINT_MIN, POOL_CHLORINE_SETPOINT_MAX + 1)
+    ],
+    value_fn=lambda data: (
+        str(data.pool_chlorine_setpoint)
+        if data.pool_chlorine_setpoint is not None
+        else None
+    ),
+    command_fn=lambda client, option: client.write_setpoints(
+        pool_chlorine_setpoint=int(option)
+    ),
+)
+
 HEATER_SELECT_DESCRIPTION = HaloSelectEntityDescription(
     key="heater_mode_select",
     name="Heater Mode Control",
@@ -99,6 +121,42 @@ HEATER_SELECT_DESCRIPTION = HaloSelectEntityDescription(
     command_fn=lambda client, option: client.set_heater_off() if option == "Off" else client.set_heater_on(),
 )
 
+SOLAR_MODE_SELECT_DESCRIPTION = HaloSelectEntityDescription(
+    key="solar_mode_select",
+    name="Solar Mode Control",
+    icon="mdi:solar-panel",
+    options=["Off", "Auto", "On"],
+    value_fn=lambda data: data.solar_mode,
+    command_fn=lambda client, option: (
+        client.set_solar_off()
+        if option == "Off"
+        else client.set_solar_auto()
+        if option == "Auto"
+        else client.set_solar_on()
+    ),
+)
+
+SOLAR_SEASON_SELECT_DESCRIPTION = HaloSelectEntityDescription(
+    key="solar_season_select",
+    name="Solar Season Control",
+    icon="mdi:weather-sunny",
+    options=["Winter", "Summer"],
+    value_fn=lambda data: data.solar_season,
+    command_fn=lambda client, option: (
+        client.set_solar_winter()
+        if option == "Winter"
+        else client.set_solar_summer()
+    ),
+)
+
+TIMER_SEASON_SELECT_DESCRIPTION = HaloSelectEntityDescription(
+    key="timer_season_select",
+    name="Timer Season Control",
+    icon="mdi:calendar-sync",
+    options=["Winter", "Summer"],
+    value_fn=lambda data: data.timer_season,
+    command_fn=lambda client, option: client.set_timer_season(option),
+)
 
 ACID_DOSING_OPTIONS = [
     "Resume now",
@@ -151,7 +209,11 @@ async def async_setup_entry(
         HaloActionSelect(coordinator, LIGHT_COLOUR_SELECT_DESCRIPTION),
         HaloActionSelect(coordinator, BLADE_SELECT_DESCRIPTION),
         HaloActionSelect(coordinator, JETS_SELECT_DESCRIPTION),
+        HaloActionSelect(coordinator, POOL_CHLORINE_SETPOINT_SELECT_DESCRIPTION),
         HaloActionSelect(coordinator, HEATER_SELECT_DESCRIPTION),
+        HaloActionSelect(coordinator, SOLAR_MODE_SELECT_DESCRIPTION),
+        HaloActionSelect(coordinator, SOLAR_SEASON_SELECT_DESCRIPTION),
+        HaloActionSelect(coordinator, TIMER_SEASON_SELECT_DESCRIPTION),
         HaloAcidDosingSelect(coordinator),
     ]
     for slot_index in range(4):

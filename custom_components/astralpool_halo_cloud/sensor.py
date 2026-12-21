@@ -6,14 +6,19 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from homeassistant.components.sensor import (
-    EntityCategory,
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import UnitOfElectricCurrent, UnitOfTemperature, UnitOfVolume
+from homeassistant.const import (
+    EntityCategory,
+    UnitOfElectricCurrent,
+    UnitOfTemperature,
+    UnitOfTime,
+    UnitOfVolume,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -87,7 +92,7 @@ SENSOR_DESCRIPTIONS: tuple[HaloSensorEntityDescription, ...] = (
         icon="mdi:speedometer",
         device_class=SensorDeviceClass.ENUM,
         options=["Low", "Medium", "High", "AI"],
-        value_fn=lambda data: data.pump_speed,
+        value_fn=lambda data: data.pump_speed if data.pump_speed in {"Low", "Medium", "High", "AI"} else None,
     ),
     HaloSensorEntityDescription(
         key="ph_measurement",
@@ -189,6 +194,39 @@ SENSOR_DESCRIPTIONS: tuple[HaloSensorEntityDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         value_fn=lambda data: data.water_temperature_precise,
+    ),
+    HaloSensorEntityDescription(
+        key="solar_water_temperature",
+        name="Solar Water Temperature",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda data: data.solar_water_temp_c,
+    ),
+    HaloSensorEntityDescription(
+        key="solar_roof_temperature",
+        name="Solar Roof Temperature",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda data: data.solar_roof_temp_c,
+    ),
+    HaloSensorEntityDescription(
+        key="solar_setpoint",
+        name="Solar Setpoint",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:solar-power",
+        value_fn=lambda data: data.solar_setpoint_c,
+    ),
+    HaloSensorEntityDescription(
+        key="solar_mode",
+        name="Solar Mode",
+        icon="mdi:solar-panel",
+        device_class=SensorDeviceClass.ENUM,
+        options=["Off", "Auto", "On"],
+        value_fn=lambda data: data.solar_mode,
     ),
     HaloSensorEntityDescription(
         key="cell_level",

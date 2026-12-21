@@ -275,6 +275,21 @@ BINARY_SENSOR_DESCRIPTIONS: tuple[HaloBinarySensorEntityDescription, ...] = (
         entity_registry_enabled_default=False,
         value_fn=lambda data: match_info(data, "Backwashing"),
     ),
+    HaloBinarySensorEntityDescription(
+        key="solar_pump_running",
+        name="Solar Pump Running",
+        icon="mdi:solar-power",
+        device_class=BinarySensorDeviceClass.RUNNING,
+        value_fn=lambda data: data.solar_pump_state,
+    ),
+    HaloBinarySensorEntityDescription(
+        key="solar_flush_active",
+        name="Solar Flush Active",
+        icon="mdi:water-sync",
+        device_class=BinarySensorDeviceClass.RUNNING,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda data: data.solar_flush_active,
+    ),
 )
 
 

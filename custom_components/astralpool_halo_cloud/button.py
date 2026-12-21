@@ -43,6 +43,18 @@ BUTTON_DESCRIPTIONS: tuple[HaloButtonEntityDescription, ...] = (
         icon="mdi:thermometer-minus",
         press_fn=lambda client: client.decrease_heater_setpoint(),
     ),
+    HaloButtonEntityDescription(
+        key="solar_setpoint_up",
+        name="Solar Setpoint Up",
+        icon="mdi:thermometer-plus",
+        press_fn=lambda client: client.increase_solar_setpoint(),
+    ),
+    HaloButtonEntityDescription(
+        key="solar_setpoint_down",
+        name="Solar Setpoint Down",
+        icon="mdi:thermometer-minus",
+        press_fn=lambda client: client.decrease_solar_setpoint(),
+    ),
 )
 
 
@@ -71,5 +83,24 @@ class HaloCloudButton(HaloCloudEntity, ButtonEntity):
         client = self.coordinator.client
         if not client.data.connected:
             raise HomeAssistantError("Chlorinator cloud is not connected")
+
+        prev_heater = client.data.heater_setpoint_c
+        prev_solar = client.data.solar_setpoint_c
+
         await self.entity_description.press_fn(client)
+
+        key = self.entity_description.key
+        if key == "heater_setpoint_up" and prev_heater is not None:
+            if client.data.heater_setpoint_c == prev_heater + 2:
+                client.data.heater_setpoint_c = prev_heater + 1
+        elif key == "heater_setpoint_down" and prev_heater is not None:
+            if client.data.heater_setpoint_c == prev_heater - 2:
+                client.data.heater_setpoint_c = prev_heater - 1
+        elif key == "solar_setpoint_up" and prev_solar is not None:
+            if client.data.solar_setpoint_c == prev_solar + 2:
+                client.data.solar_setpoint_c = prev_solar + 1
+        elif key == "solar_setpoint_down" and prev_solar is not None:
+            if client.data.solar_setpoint_c == prev_solar - 2:
+                client.data.solar_setpoint_c = prev_solar - 1
+
         self.coordinator.async_set_updated_data(client.data)

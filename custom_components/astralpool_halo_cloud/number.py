@@ -23,7 +23,13 @@ from pychlorinator_cloud.setpoints import (
 )
 from pychlorinator_cloud.websocket_client import ChlorinatorLiveData
 
-from .const import CONF_TIME_DRIFT_THRESHOLD_MINUTES, DOMAIN
+from .const import (
+    CONF_TIME_DRIFT_THRESHOLD_MINUTES,
+    DOMAIN,
+    POOL_CHLORINE_SETPOINT_MAX,
+    POOL_CHLORINE_SETPOINT_MIN,
+    POOL_CHLORINE_SETPOINT_STEP,
+)
 from .coordinator import HaloCloudCoordinator
 from .entity import HaloCloudEntity
 
@@ -66,6 +72,23 @@ NUMBER_DESCRIPTIONS: tuple[HaloNumberEntityDescription, ...] = (
         set_value_fn=lambda client, value: client.set_orp_setpoint(int(value)),
         update_value_fn=lambda data, value: setattr(data, "orp_setpoint", int(value)),
         is_supported_fn=lambda data: data.orp_control_type in {"Manual", "Automatic"},
+    ),
+    HaloNumberEntityDescription(
+        key="pool_chlorine_setpoint_control",
+        name="Pool Chlorine Setpoint",
+        icon="mdi:beaker-plus-outline",
+        native_min_value=POOL_CHLORINE_SETPOINT_MIN,
+        native_max_value=POOL_CHLORINE_SETPOINT_MAX,
+        native_step=POOL_CHLORINE_SETPOINT_STEP,
+        mode=NumberMode.SLIDER,
+        value_fn=lambda data: data.pool_chlorine_setpoint,
+        set_value_fn=lambda client, value: client.write_setpoints(
+            pool_chlorine_setpoint=int(value)
+        ),
+        update_value_fn=lambda data, value: setattr(
+            data, "pool_chlorine_setpoint", int(value)
+        ),
+        is_supported_fn=lambda data: True,
     ),
 )
 

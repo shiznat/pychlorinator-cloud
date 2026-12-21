@@ -16,7 +16,7 @@
     }
   ],
   "requirements": [
-    "pychlorinator_cloud @ git+https://github.com/davidbell81/pychlorinator-cloud.git@main"
+    "pychlorinator_cloud @ git+https://github.com/shiznat/pychlorinator-cloud.git@f50a432f8fefab5a6453b3ce33b876b5f80d0692"
   ],
   "version": "0.2.4"
 }
